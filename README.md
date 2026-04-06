@@ -93,13 +93,56 @@ This is a major advantage over Tauri/Electron (constrained by browser CSS render
 
 The `breakdex-flutter` design system is fully tokenized: `colors.dart`, `spacing.dart`, `typography.dart`, `depth.dart`. One source of truth, rendered identically on every screen on every platform.
 
+## GPU Shaders in Flutter — No Rust/Zig Needed
+
+Flutter supports GLSL fragment shaders natively via `FragmentProgram`. The Skia/Impeller engine compiles them to Metal (Apple), Vulkan (Android/Windows), or OpenGL. No Rust, no Zig, no C++ — just Dart + GLSL.
+
+```dart
+// Load a custom shader
+final program = await FragmentProgram.fromAsset('shaders/grain.frag');
+final shader = program.fragmentShader()
+  ..setFloat(0, time)
+  ..setFloat(1, intensity);
+
+// Use in CustomPainter
+canvas.drawRect(rect, Paint()..shader = shader);
+```
+
+### Why Shaders Matter for Breakdex
+
+| Shader | What it does | Where |
+|--------|-------------|-------|
+| **Animated grain** | Subtle noise drift on card backgrounds, tactile feel | Drill flashcards, Arsenal cards |
+| **Glow pulse** | Breathing glow on the current due card, draws attention | Drill screen |
+| **Category ambient** | Per-category color wash (footwork=blue, power=amber) | Move detail backgrounds |
+| **Pose skeleton glow** | Neon glow on detected skeleton joints, futuristic feel | Move analysis overlay |
+| **Mastery halo** | Animated ring around mastered moves in flow graph | Flow graph nodes |
+
+### The Rendering Stack (Flutter)
+
+```
+GLSL Fragment Shaders  → per-pixel GPU effects (grain, glow, ambient)
+CustomPainter          → force-directed graphs, pose overlay, particles
+Skia/Impeller          → Flutter's rendering engine (paints everything)
+Dart                   → widget tree, state, animation controllers
+```
+
+No Rust or Zig needed. Flutter compiles GLSL to native GPU instructions through Impeller. You write `.frag` files, put them in `shaders/`, load them from Dart. The GPU runs them at 60/120fps with zero CPU cost.
+
+### Zig/Rust Verdict for Breakdex
+
+**Not needed.** Flutter's platform channels bridge to native APIs (CoreML, AVFoundation) via Swift/Kotlin. GLSL shaders run on the GPU via Impeller. There's no performance gap that requires a systems language. Zig and Rust solve problems Breakdex doesn't have — custom memory management, bare-metal rendering, OS kernel interaction. Flutter + Dart + GLSL + Swift/Kotlin covers everything.
+
+Zig/Rust ARE relevant for WSE via Tauri (Rust is Tauri's backend) — but Breakdex is Flutter, not Tauri.
+
 ## Roadmap
 
 1. **Ship Flutter iOS** — primary app, 90% complete ([breakdex-flutter](https://github.com/stussysenik/breakdex-flutter))
 2. **Flutter Android** — same codebase, enable target
 3. **Implement Google Drive** — media sync across all devices (Flutter already has `googleapis` + `google_sign_in`)
-4. **Web client** — deploy Svelte frontend via Vite or keep Phoenix LiveView
-5. **Flutter macOS/Windows** — same codebase, enable targets
+4. **Add GLSL shaders** — grain texture, glow effects, category ambient backgrounds
+5. **Web client** — deploy Svelte frontend via Vite or keep Phoenix LiveView
+6. **Flutter macOS/Windows** — same codebase, enable targets
 
 ## What's in This Repo
 
@@ -118,6 +161,8 @@ The Phoenix server (`server/`) is directly reusable as the API backend for Flutt
 
 - **Don't maintain two codebases doing the same thing.** Tauri + Flutter = double the work for marginal gain.
 - **Flutter's platform channels are the escape hatch.** Any native API (CoreML, AVFoundation, etc.) is accessible — you're never locked out.
+- **GLSL shaders work natively in Flutter.** No Rust/Zig/C++ needed. `FragmentProgram.fromAsset()` compiles to Metal/Vulkan/OpenGL.
 - **Google Drive `drive.file` scope is underrated.** App-only access to user's Drive, $0 cost, works everywhere via REST.
 - **JSDoc + `@ts-check` is enough.** TypeScript adds build complexity without meaningful benefit for a project this size.
 - **Ship one thing first.** The Flutter iOS app is the launch vehicle. Everything else follows.
+- **Shaders are shared knowledge.** GLSL works in both Flutter (via FragmentProgram) and Svelte/web (via WebGL). Write once, use in both products.
