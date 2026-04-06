@@ -1,0 +1,8 @@
+schema: spec-driven
+
+context: |
+  Tech stack: Tauri 2, React, TypeScript, Vite, Rust, SQLite
+  FSRS spaced repetition for breakdance move training
+  Targets: macOS desktop, iOS, Android, Web
+  Port of breakdex-flutter — minimal implementation first
+  We use conventional commits
