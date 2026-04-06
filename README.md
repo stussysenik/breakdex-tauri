@@ -2,122 +2,109 @@
 
 ## Status: Experiment / Archived
 
-This repo was an exploration of building Breakdex (a breakdance move trainer with FSRS spaced repetition) using **Tauri 2 + Svelte 5 + Phoenix/Elixir**.
+This repo was a technical exploration of building [Breakdex](https://github.com/stussysenik/breakdex) (a breakdance move trainer with FSRS spaced repetition) using Tauri 2 + Svelte 5 + Phoenix/Elixir.
 
-The experiment is complete. We've validated the architecture decisions and the northstar is clear.
+The experiment validated key architecture decisions. The northstar is confirmed.
 
-## What We Proved
+## Repositories
 
-- Tauri 2 + Svelte 5 works for cross-platform desktop/web/mobile from one JS codebase
-- Phoenix LiveView delivers a proper web experience (real DOM, fast, accessible)
-- The sync protocol (SQLite <-> Postgres, last-write-wins) works bidirectionally
-- FSRS spaced repetition runs client-side via ts-fsrs with server validation
+| Repo | Purpose | Status |
+|------|---------|--------|
+| [breakdex-flutter](https://github.com/stussysenik/breakdex-flutter) | **Primary** — Flutter native app (iOS, Android, macOS, Windows) | Active development |
+| [breakdex-tauri](https://github.com/stussysenik/breakdex-tauri) | Tauri experiment + Phoenix backend | Archived (this repo) |
+| [breakdex](https://github.com/stussysenik/breakdex) | Original prototype | Legacy |
 
-## The Decision: Flutter + Phoenix
+## What This Experiment Validated
 
-After evaluating Tauri, Flutter, native Swift, and native Kotlin — the winning architecture is:
+### Technical Decisions Confirmed
 
-```
-Flutter (one codebase)              Phoenix LiveView (web)
-├── iOS          ← native           ├── Web client (real DOM, fast load)
-├── Android      ← native           └── Shares same Postgres backend
-├── macOS        ← desktop
-└── Windows      ← desktop
-    │                                    │
-    └──────── Both talk to ──────────────┘
-                    │
-          Phoenix API on Railway ($5-20/mo)
-                    │
-          Google Drive (user's own storage, free)
-```
+1. **Sync protocol works** — SQLite <-> Postgres bidirectional sync via timestamp-based last-write-wins, tested in both Svelte client and Phoenix API
+2. **FSRS client-side scheduling works** — ts-fsrs on client with server validation via Phoenix
+3. **Content-addressed media storage** — SHA-256 hash-based filenames for dedup across devices
+4. **Phoenix API is the right backend** — REST sync + LiveView web from one Elixir codebase
+5. **Google Drive is the right media storage** — $0 cost, users own data, REST API works on every platform
 
-### Why Flutter Wins for Native
+### Architecture Decisions Confirmed
 
-- All native APIs (camera, video editing, ML pose detection, filesystem)
-- One codebase for iOS + Android + macOS + Windows
-- The Flutter version (`breakdex-flutter`) is already production-grade: 40+ screens, 19 database tables, native iOS plugins for AVFoundation video editing, Apple Vision 3D pose detection, pluggable cloud storage providers (Google Drive, iCloud, S3)
-- No need for separate native Swift or Kotlin — Flutter bridges to native when needed
+1. **Flutter for native, not Tauri** — Flutter already has 40+ screens, 19 DB tables, native iOS plugins (AVFoundation, CoreML/Vision), pluggable storage providers. Tauri mobile can't compete with Flutter's native API access.
+2. **CoreML/Vision works from Flutter** — Platform channels bridge to any native API. The Flutter app already runs 3D pose detection (17-joint skeleton via `VNDetectHumanBodyPose3DRequest`) and person segmentation (DeepLabV3) through Swift platform channels in `ios/Runner/VisionML.swift`.
+3. **Google Drive over Supabase/Firebase for media** — User owns their data, $0 storage cost at any scale, `drive.file` scope is privacy-safe, REST API is identical across Dart/Swift/Kotlin/JS.
+4. **Phoenix on Railway for metadata** — $5-20/mo for Postgres + sync API. Server stores moves, FSRS cards, reviews, and `drive_file_id` references. No video files touch the server.
+5. **Svelte + vanilla JS + JSDoc is a valid web stack** — No TypeScript needed. JSDoc + `@ts-check` gives type safety without a build step. This remains an option for the web client if Phoenix LiveView is too heavy.
 
-### Why Phoenix LiveView Wins for Web
+### Storage Evaluation Results
 
-- Flutter web loads a 2-5MB WASM blob, renders to canvas, no real DOM
-- Phoenix LiveView is server-rendered HTML — fast, accessible, SEO-friendly, feels like a real website
-- Already built in this repo (`server/lib/breakdex_web/live/`)
-- Users checking drill schedules on a work laptop get a proper web experience
+| Option | Cost at 1K users | Who stores the data | Verdict |
+|--------|-----------------|---------------------|---------|
+| **Google Drive API** | **$0** | User's own account (15GB free) | **Winner** |
+| Supabase Storage | ~$150-300/mo | Your Supabase project | Good all-in-one, expensive for video at scale |
+| Firebase Storage | ~$200-500/mo | Your Firebase project | Best SDKs, worst lock-in + $0.12/GB egress |
+| Cloudflare R2 | ~$43/mo | Your Cloudflare account | Cheapest self-hosted, $0 egress |
+| Railway volumes | ~$400+/mo | Your Railway account | Not designed for media storage |
 
-### Why Not Tauri
-
-- Tauri desktop works but Flutter macOS covers the same need with one fewer codebase
-- Tauri mobile is limited compared to Flutter's mature iOS/Android support
-- Maintaining Tauri + Flutter = two codebases doing the same thing
-- For an indie dev, shipping one codebase fast beats maintaining two
-
-## Media Storage: Google Drive
-
-We evaluated five options for video/photo storage:
-
-| Option | Cost at 1K users | Who pays | Verdict |
-|--------|-----------------|----------|---------|
-| **Google Drive API** | **$0** | User (their 15GB) | **Winner** |
-| Supabase Storage | ~$150-300/mo | You | Good all-in-one, expensive at scale |
-| Firebase Storage | ~$200-500/mo | You | Best SDKs, worst lock-in + egress costs |
-| Cloudflare R2 | ~$43/mo | You | Cheapest self-hosted, no egress |
-| Railway volumes | ~$400+/mo | You | Not designed for media |
-
-Google Drive wins because:
-- **$0 cost** regardless of user count — users store on their own Drive
-- **`drive.file` scope** — app can only see files it created, privacy-safe
-- **REST API is identical** across Flutter (Dart), Swift, Kotlin, and web (JS)
-- **Already integrated** in `breakdex-flutter` via `googleapis` + `google_sign_in`
-- **Users own their data** — if you shut down, their videos are still in their Drive
-
-## Northstar Roadmap
-
-1. **Ship Flutter on iOS** — it's 90% there (`~/Desktop/breakdex-flutter`)
-2. **Flutter Android** — same codebase, enable the target
-3. **Phoenix LiveView web** — already built here, add media display
-4. **Flutter macOS desktop** — same codebase, enable the target
-5. **Implement Google Drive** for media sync across all platforms
-
-## Architecture
+## Northstar Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│            Google Sign-In (auth everywhere)          │
-└────────────────────────┬────────────────────────────┘
-                         │
-┌────────────────────────▼────────────────────────────┐
-│          Phoenix API on Railway ($5-20/mo)           │
-│  Postgres: moves, fsrs_cards, reviews, media meta   │
-│  NO video files — just metadata + drive_file_id     │
-└────────────────────────┬────────────────────────────┘
-                         │
-┌────────────────────────▼────────────────────────────┐
-│        Google Drive (user's account, free 15GB)      │
-│        Breakdex/media/{sha256}.ext                   │
-│        Same REST API from every client               │
-└───────┬────────────┬────────────┬───────────────────┘
-        │            │            │
-  ┌─────▼─────┐ ┌────▼─────┐ ┌───▼──────────┐
-  │  Flutter   │ │  Phoenix │ │  Future      │
-  │  iOS/Droid │ │  LiveView│ │  Native      │
-  │  Mac/Win   │ │  (Web)   │ │  Swift/KT    │
-  └────────────┘ └──────────┘ └──────────────┘
+┌─────────────────────────────────────────────────────────┐
+│              Google Sign-In (auth everywhere)            │
+└──────────────────────────┬──────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────┐
+│            Phoenix API on Railway ($5-20/mo)             │
+│    Postgres: moves, fsrs_cards, reviews, media meta     │
+│    NO video files — just metadata + drive_file_id       │
+└──────────────────────────┬──────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────┐
+│          Google Drive (user's account, free 15GB)        │
+│          Breakdex/media/{sha256}.ext                     │
+│          Same REST API from every client                 │
+└──────────┬──────────────┬──────────────┬────────────────┘
+           │              │              │
+     ┌─────▼──────┐ ┌────▼──────┐ ┌─────▼──────────┐
+     │  Flutter    │ │   Web     │ │  Future Native │
+     │  iOS/Droid  │ │  Svelte   │ │  Swift/Kotlin  │
+     │  Mac/Win    │ │  or LV    │ │  (if needed)   │
+     └────────────┘ └───────────┘ └────────────────┘
 ```
+
+### Platform Coverage
+
+| Platform | Solution | Native APIs |
+|----------|----------|-------------|
+| iOS | Flutter + platform channels | CoreML, Vision, AVFoundation, ARKit |
+| Android | Flutter + platform channels | ML Kit, CameraX, MediaCodec |
+| macOS | Flutter desktop | Same codebase as mobile |
+| Windows | Flutter desktop | Same codebase as mobile |
+| Web | Svelte + Vite OR Phoenix LiveView | N/A (browser APIs only) |
+
+Flutter gives full native API access on every platform through platform channels — CoreML, AVFoundation, Vision framework, camera, filesystem, sensors. No need for separate native Swift or Kotlin apps unless Flutter itself becomes a bottleneck.
+
+## Roadmap
+
+1. **Ship Flutter iOS** — primary app, 90% complete ([breakdex-flutter](https://github.com/stussysenik/breakdex-flutter))
+2. **Flutter Android** — same codebase, enable target
+3. **Implement Google Drive** — media sync across all devices (Flutter already has `googleapis` + `google_sign_in`)
+4. **Web client** — deploy Svelte frontend via Vite or keep Phoenix LiveView
+5. **Flutter macOS/Windows** — same codebase, enable targets
 
 ## What's in This Repo
 
-Even though the northstar is Flutter, this repo contains working code:
+Working code from the experiment:
 
-- `src/` — Svelte 5 frontend (Arsenal, Drill, Stats, Settings screens)
+- `src/` — Svelte 5 + vanilla JS + JSDoc frontend (Arsenal, Drill, Stats, Settings)
 - `src-tauri/` — Tauri 2 Rust backend with SQLite migrations
-- `server/` — Phoenix/Elixir backend (REST sync API + LiveView web client)
-- `openspec/` — Spec-driven development proposals
+- `server/` — **Phoenix/Elixir backend (reusable)** — REST sync API + LiveView web client
+- `openspec/` — Spec-driven development proposals (media asset storage, cloud sync)
 - `SPEC.md` — Full architecture specification
+- `tasks/` — Implementation plans and task breakdowns
 
-The Phoenix server (`server/`) is reusable — it's the same backend for Flutter and web.
+The Phoenix server (`server/`) is directly reusable as the API backend for Flutter and web clients.
 
-## Links
+## Key Learnings
 
-- **Flutter version (primary):** https://github.com/stussysenik/breakdex-flutter
-- **This repo (Tauri experiment):** https://github.com/stussysenik/breakdex
+- **Don't maintain two codebases doing the same thing.** Tauri + Flutter = double the work for marginal gain.
+- **Flutter's platform channels are the escape hatch.** Any native API (CoreML, AVFoundation, etc.) is accessible — you're never locked out.
+- **Google Drive `drive.file` scope is underrated.** App-only access to user's Drive, $0 cost, works everywhere via REST.
+- **JSDoc + `@ts-check` is enough.** TypeScript adds build complexity without meaningful benefit for a project this size.
+- **Ship one thing first.** The Flutter iOS app is the launch vehicle. Everything else follows.
