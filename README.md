@@ -74,11 +74,24 @@ The experiment validated key architecture decisions. The northstar is confirmed.
 |----------|----------|-------------|
 | iOS | Flutter + platform channels | CoreML, Vision, AVFoundation, ARKit |
 | Android | Flutter + platform channels | ML Kit, CameraX, MediaCodec |
-| macOS | Flutter desktop | Same codebase as mobile |
+| macOS | Flutter desktop + platform channels | CoreML, AVFoundation, AppKit (when needed) |
 | Windows | Flutter desktop | Same codebase as mobile |
 | Web | Svelte + Vite OR Phoenix LiveView | N/A (browser APIs only) |
 
 Flutter gives full native API access on every platform through platform channels — CoreML, AVFoundation, Vision framework, camera, filesystem, sensors. No need for separate native Swift or Kotlin apps unless Flutter itself becomes a bottleneck.
+
+### Custom Design Language — 100% Pixel Control
+
+Flutter does NOT use native platform widgets. It paints every pixel via its own rendering engine (Skia/Impeller). This means:
+
+- **Total UI ownership** — build your own design language from scratch, not constrained by Material, Cupertino, or AppKit
+- **Pixel-identical across platforms** — your custom UI looks exactly the same on iOS, Android, macOS, and Windows
+- **macOS = same UI as mobile** — no need to redesign for desktop. Your Lightning design system (Things + iA Writer inspired, Inter + IBM Plex Mono typography, custom category color palette) renders identically everywhere
+- **Every animation, transition, and interaction is yours** — no platform UI fighting back
+
+This is a major advantage over Tauri/Electron (constrained by browser CSS rendering) and native SwiftUI/Jetpack Compose (constrained by platform design guidelines). With Flutter, the app IS your design language — the platform is just a canvas.
+
+The `breakdex-flutter` design system is fully tokenized: `colors.dart`, `spacing.dart`, `typography.dart`, `depth.dart`. One source of truth, rendered identically on every screen on every platform.
 
 ## Roadmap
 
