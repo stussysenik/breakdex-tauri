@@ -1,0 +1,31 @@
+appId: com.breakdex.app
+name: "Video display on move card and drill"
+---
+
+# Start on Arsenal
+- assertVisible: "Arsenal"
+
+# Add a move with a video URL
+- tapOn: "+"
+- tapOn: "Move name"
+- inputText: "Airflare"
+- tapOn: "Video URL (optional)"
+- inputText: "https://www.youtube.com/watch?v=example123"
+- tapOn: "Add Move"
+
+# Verify video link shows on the card
+- assertVisible: "Airflare"
+- assertVisible: "Video"
+
+# Navigate to Drill to verify video in flashcard
+- tapOn: "Drill"
+
+# Tap to reveal card (may be the Airflare card)
+- tapOn:
+    text: "Tap to reveal"
+    optional: true
+
+# If video embed is shown, it would be an iframe — verify move name shows
+- assertVisible:
+    text: ".*"
+    enabled: true

@@ -12,6 +12,26 @@
   const sessionDone = $derived(cards.length === 0 || index >= cards.length);
   const current = $derived(cards[index]);
 
+  /**
+   * Detect if a URL is a YouTube or Vimeo link and return embed URL.
+   * Returns null for non-embeddable URLs.
+   * @param {string | null} url
+   * @returns {{ type: "embed", src: string } | { type: "video", src: string } | { type: "link", src: string } | null}
+   */
+  function videoInfo(url) {
+    if (!url) return null;
+    // YouTube
+    const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+    if (yt) return { type: "embed", src: `https://www.youtube.com/embed/${yt[1]}` };
+    // Vimeo
+    const vm = url.match(/vimeo\.com\/(\d+)/);
+    if (vm) return { type: "embed", src: `https://player.vimeo.com/video/${vm[1]}` };
+    // Direct video file
+    if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) return { type: "video", src: url };
+    // Fallback: treat as link
+    return { type: "link", src: url };
+  }
+
   async function load() {
     loading = true;
     cards = await getDueCards();
@@ -79,6 +99,20 @@
 
         {#if revealed}
           <h2 class="flashcard-name">{current.name}</h2>
+          {#if current.video_url}
+            {@const vi = videoInfo(current.video_url)}
+            {#if vi?.type === "embed"}
+              <iframe class="flashcard-embed" src={vi.src} title="Move video" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+            {:else if vi?.type === "video"}
+              <!-- svelte-ignore a11y_media_has_caption -->
+              <video class="flashcard-video" src={vi.src} controls playsinline></video>
+            {:else if vi}
+              <a class="video-link" href={vi.src} target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Watch video
+              </a>
+            {/if}
+          {/if}
           {#if current.notes}
             <p class="flashcard-notes">{current.notes}</p>
           {/if}

@@ -1,0 +1,32 @@
+appId: com.breakdex.app
+name: "Add a move with video URL"
+---
+
+# Start on Arsenal tab (default)
+- assertVisible: "Arsenal"
+- assertVisible: "moves"
+
+# Tap FAB to open add form
+- tapOn: "+"
+
+# Fill in move details
+- tapOn: "Move name"
+- inputText: "Windmill"
+
+# Select category
+- tapOn: "footwork"
+- tapOn: "power"
+
+# Add video URL
+- tapOn: "Video URL (optional)"
+- inputText: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
+# Submit
+- tapOn: "Add Move"
+
+# Verify move appears in list
+- assertVisible: "Windmill"
+- assertVisible: "power"
+
+# Verify video link shows
+- assertVisible: "Video"

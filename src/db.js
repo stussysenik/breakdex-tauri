@@ -1,5 +1,6 @@
 // @ts-check
 import Database from "@tauri-apps/plugin-sql";
+import { trackChange } from "./sync.js";
 
 /** @type {Database | null} */
 let db = null;
@@ -81,6 +82,7 @@ export async function createMove(name, category, videoUrl, notes) {
     [id, name, category, videoUrl ?? null, notes ?? null]
   );
   await d.execute("INSERT INTO fsrs_cards (entity_id) VALUES ($1)", [id]);
+  trackChange(id, "moves", "create", { id, name, category, video_url: videoUrl ?? null, notes: notes ?? null });
   return id;
 }
 
@@ -90,6 +92,7 @@ export async function deleteMove(id) {
   await d.execute("DELETE FROM fsrs_cards WHERE entity_id = $1", [id]);
   await d.execute("DELETE FROM reviews WHERE move_id = $1", [id]);
   await d.execute("DELETE FROM moves WHERE id = $1", [id]);
+  trackChange(id, "moves", "delete", { id });
 }
 
 // --- FSRS Card ---
@@ -121,6 +124,7 @@ export async function updateCard(card) {
       card.last_review, card.entity_id,
     ]
   );
+  trackChange(card.entity_id, "fsrs_cards", "update", card);
 }
 
 /** @returns {Promise<DueCard[]>} */
@@ -144,10 +148,13 @@ export async function getDueCards() {
  */
 export async function recordReview(moveId, rating) {
   const d = await getDb();
+  const reviewId = uuid();
+  const reviewedAt = new Date().toISOString();
   await d.execute(
-    "INSERT INTO reviews (id, move_id, rating) VALUES ($1, $2, $3)",
-    [uuid(), moveId, rating]
+    "INSERT INTO reviews (id, move_id, rating, reviewed_at) VALUES ($1, $2, $3, $4)",
+    [reviewId, moveId, rating, reviewedAt]
   );
+  trackChange(reviewId, "reviews", "create", { id: reviewId, move_id: moveId, rating, reviewed_at: reviewedAt });
 }
 
 /** @returns {Promise<ReviewStats>} */

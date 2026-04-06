@@ -1,0 +1,22 @@
+appId: com.breakdex.app
+name: "Sync settings — verify cloud UI"
+---
+
+# Navigate to Settings tab
+- tapOn: "Settings"
+
+# Verify sync section
+- assertVisible: "Sync"
+- assertVisible: "Server URL"
+- assertVisible: "Sync Now"
+
+# Verify data ownership section
+- assertVisible: "Data Ownership"
+- assertVisible: "Export All Data (JSON)"
+- assertVisible: "Export Reviews (CSV)"
+
+# Verify ownership message
+- assertVisible: "Your data lives on your device first"
+
+# Verify server URL field has default value
+- assertVisible: "localhost"

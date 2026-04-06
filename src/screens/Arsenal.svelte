@@ -86,8 +86,16 @@
     {#each filtered as m (m.id)}
       <div class="card move-card">
         <div class="move-info">
-          <span class="move-name">{m.name}</span>
-          <span class="category-tag {m.category}">{m.category}</span>
+          <div class="move-top-row">
+            <span class="move-name">{m.name}</span>
+            <span class="category-tag {m.category}">{m.category}</span>
+          </div>
+          {#if m.video_url}
+            <a class="video-link" href={m.video_url} target="_blank" rel="noopener">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Video
+            </a>
+          {/if}
         </div>
         <button class="btn-icon danger" title="Delete" onclick={() => handleDelete(m.id)}>
           &times;

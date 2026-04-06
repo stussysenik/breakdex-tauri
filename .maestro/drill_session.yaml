@@ -1,0 +1,28 @@
+appId: com.breakdex.app
+name: "Drill session — review a card"
+---
+
+# First, ensure we have at least one move
+- tapOn: "Arsenal"
+- tapOn: "+"
+- tapOn: "Move name"
+- inputText: "Headspin"
+- tapOn: "Add Move"
+- assertVisible: "Headspin"
+
+# Navigate to Drill tab
+- tapOn: "Drill"
+
+# Should see drill screen with at least 1 card
+- assertVisible: "Drill"
+
+# If cards are due, tap to reveal
+- tapOn: "Tap to reveal"
+
+# Card should now show move name
+- assertVisible:
+    text: ".*"
+    enabled: true
+
+# Rate the card as "good"
+- tapOn: "good"

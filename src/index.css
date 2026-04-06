@@ -462,6 +462,14 @@ html, body, #root {
   object-fit: cover;
 }
 
+.flashcard-embed {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 200px;
+  border-radius: var(--radius-sm);
+  border: none;
+}
+
 /* === RATING BUTTONS — Minimal semantic === */
 
 .rating-row {
@@ -718,6 +726,31 @@ h3 {
 .move-list {
   display: flex;
   flex-direction: column;
+}
+
+.move-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.video-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  text-decoration: none;
+  margin-top: 4px;
+}
+
+.video-link:hover {
+  text-decoration: underline;
+}
+
+.video-link svg {
+  flex-shrink: 0;
 }
 
 /* === SELECTION / FOCUS === */
