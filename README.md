@@ -166,3 +166,4 @@ The Phoenix server (`server/`) is directly reusable as the API backend for Flutt
 - **JSDoc + `@ts-check` is enough.** TypeScript adds build complexity without meaningful benefit for a project this size.
 - **Ship one thing first.** The Flutter iOS app is the launch vehicle. Everything else follows.
 - **Shaders are shared knowledge.** GLSL works in both Flutter (via FragmentProgram) and Svelte/web (via WebGL). Write once, use in both products.
+- **Rails when you need to make money.** If Breakdex ever needs subscriptions, premium features, or a marketplace — reach for Rails. `pay` gem, Stripe, `devise`, ActiveAdmin. Ship in an afternoon. Phoenix stays as the sync/real-time engine. Nobody IPO'd by picking the perfect stack — Shopify, GitHub, Airbnb, Coinbase all shipped messy Rails monoliths first and optimized later.
